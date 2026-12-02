@@ -1,5 +1,5 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
-const CARD_VERSION = "0.1.2";
+const CARD_VERSION = "0.1.3";
 
 const ensureLeaflet = (() => {
   let promise = null;
@@ -249,6 +249,17 @@ class ArusCard extends HTMLElement {
           color: rgba(255,255,255,0.75); background: transparent; cursor: pointer;
         }
         .map-btn.on { background: #0284c7; color: #fff; }
+        .map-btn:disabled { opacity: 0.4; cursor: default; }
+        .map-legend {
+          position: absolute; bottom: 8px; left: 8px; z-index: 500;
+          background: rgba(15,23,42,0.72); color: #fff; border-radius: 8px;
+          padding: 4px 8px; font-size: 11px; display: flex; align-items: center; gap: 6px;
+          pointer-events: none;
+        }
+        .map-grad {
+          width: 52px; height: 7px; border-radius: 99px;
+          background: linear-gradient(90deg, #38bdf8, #2563eb, #1e1b4b);
+        }
         .warn {
           display: flex; align-items: center; justify-content: space-between; gap: 8px;
           padding: 8px 10px; border-radius: 10px;
@@ -314,7 +325,10 @@ class ArusCard extends HTMLElement {
             <div class="map-controls">
               <button class="map-btn ${this._showDepth ? "on" : ""}" id="btn-depth">Depth</button>
               <button class="map-btn ${this._showPps ? "on" : ""}" id="btn-pps">PPS</button>
+              <button class="map-btn" id="btn-peak" title="Zoom to basin peak flood cell">Peak</button>
+              <button class="map-btn" id="btn-center" title="Center on active location">⌖</button>
             </div>
+            <div class="map-legend"><span>0.15m</span><div class="map-grad"></div><span>2.5m+</span></div>
           </div>
           <div id="warn-box"></div>
           <div class="list-hdr">
@@ -339,6 +353,14 @@ class ArusCard extends HTMLElement {
       this._showPps = !this._showPps;
       this.shadowRoot.getElementById("btn-pps")?.classList.toggle("on", this._showPps);
       this._renderMapLayers();
+    });
+    this.shadowRoot.getElementById("btn-peak")?.addEventListener("click", () => {
+      this._focusPeakCell();
+    });
+    this.shadowRoot.getElementById("btn-center")?.addEventListener("click", () => {
+      if (this._map && this._data?.lat != null && this._data?.lon != null) {
+        this._map.setView([this._data.lat, this._data.lon], 11, { animate: true });
+      }
     });
 
     this._renderPills();
@@ -390,6 +412,8 @@ class ArusCard extends HTMLElement {
 
     this.shadowRoot.getElementById("m-local").textContent = `${Number(d.local_depth_m || 0).toFixed(2)} m`;
     this.shadowRoot.getElementById("m-peak").textContent = `${Number(d.basin_peak_m || 0).toFixed(2)} m`;
+    const peakBtn = this.shadowRoot.getElementById("btn-peak");
+    if (peakBtn) peakBtn.disabled = !(Number(d.basin_peak_m || 0) > 0);
     this.shadowRoot.getElementById("m-rain").textContent = d.antecedent_rain_mm != null ? `${Math.round(d.antecedent_rain_mm)} mm` : "—";
     this.shadowRoot.getElementById("m-pps").textContent = String(d.active_flood_pps_count ?? 0);
     this.shadowRoot.getElementById("pps-victims").textContent = `${d.total_flood_victims ?? 0} victims nationwide`;
@@ -487,6 +511,30 @@ class ArusCard extends HTMLElement {
     }
 
     this._renderMapLayers();
+  }
+
+  _focusPeakCell() {
+    const grid = this._data?.grid;
+    if (!this._map || !grid?.depth_cm?.length || !grid.cols || !grid.rows || !window.L) return;
+    let maxCm = 0;
+    let maxIdx = -1;
+    for (let i = 0; i < grid.depth_cm.length; i++) {
+      if (grid.depth_cm[i] > maxCm) {
+        maxCm = grid.depth_cm[i];
+        maxIdx = i;
+      }
+    }
+    if (maxIdx < 0 || maxCm <= 0) return;
+    const row = Math.floor(maxIdx / grid.cols);
+    const col = maxIdx % grid.cols;
+    const [minLon, minLat, maxLon, maxLat] = grid.bounds;
+    const peakLat = maxLat - ((row + 0.5) / grid.rows) * (maxLat - minLat);
+    const peakLon = minLon + ((col + 0.5) / grid.cols) * (maxLon - minLon);
+    this._map.setView([peakLat, peakLon], 13, { animate: true });
+    window.L.popup()
+      .setLatLng([peakLat, peakLon])
+      .setContent(`<strong>Basin Peak Flood</strong><br/>${(maxCm / 100).toFixed(2)} m`)
+      .openOn(this._map);
   }
 
   _renderMapLayers() {
