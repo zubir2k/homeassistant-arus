@@ -1,0 +1,33 @@
+{
+  "entity": {
+    "sensor": {
+      "flood_risk": {
+        "default": "mdi:home-flood"
+      },
+      "local_flood_depth": {
+        "default": "mdi:waves-arrow-up"
+      },
+      "basin_peak_depth": {
+        "default": "mdi:wave"
+      },
+      "antecedent_rain": {
+        "default": "mdi:weather-pouring"
+      },
+      "flooded_area": {
+        "default": "mdi:texture-box"
+      },
+      "active_flood_pps": {
+        "default": "mdi:home-group"
+      },
+      "active_flood_victims": {
+        "default": "mdi:account-group"
+      },
+      "nearest_pps_distance": {
+        "default": "mdi:map-marker-distance"
+      },
+      "weather_warnings": {
+        "default": "mdi:weather-lightning-rainy"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "domain": "arus",
+  "name": "ARUS Flood Outlook",
+  "after_dependencies": [
+    "frontend",
+    "lovelace",
+    "person",
+    "zone"
+  ],
+  "codeowners": [
+    "@zubir2k"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
+  "documentation": "https://github.com/zubir2k/homeassistant-arus",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/zubir2k/homeassistant-arus/issues",
+  "quality_scale": "bronze",
+  "requirements": [
+    "python-arus==0.1.0"
+  ],
+  "version": "0.1.0"
+}

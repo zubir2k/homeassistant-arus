@@ -1,0 +1,81 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up ARUS Flood Outlook",
+        "description": "Monitors Malaysian flood outlook (ARUS), active JKM InfoBencana PPS relief centers, and METMalaysia weather warnings.",
+        "data": {
+          "name": "Name",
+          "location": "Location",
+          "enable_arus": "Enable ARUS flood simulation outlook",
+          "base_url": "ARUS API base URL",
+          "scan_interval": "Update interval (minutes)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the flood/weather service.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This location is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ARUS Flood Outlook Options",
+        "data": {
+          "enable_arus": "Enable ARUS flood simulation outlook",
+          "base_url": "ARUS API base URL",
+          "scan_interval": "Update interval (minutes)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "flood_risk": {
+        "name": "Flood risk",
+        "state": {
+          "low": "Low",
+          "moderate": "Moderate",
+          "high": "High",
+          "danger": "Danger"
+        }
+      },
+      "local_flood_depth": {
+        "name": "Local flood depth"
+      },
+      "basin_peak_depth": {
+        "name": "Basin peak depth"
+      },
+      "antecedent_rain": {
+        "name": "Antecedent rainfall"
+      },
+      "flooded_area": {
+        "name": "Basin flooded area"
+      },
+      "active_flood_pps": {
+        "name": "Active flood PPS"
+      },
+      "active_flood_victims": {
+        "name": "Active flood victims"
+      },
+      "nearest_pps_distance": {
+        "name": "Nearest PPS distance"
+      },
+      "weather_warnings": {
+        "name": "Weather warnings"
+      }
+    },
+    "binary_sensor": {
+      "flood_alert": {
+        "name": "Flood alert"
+      },
+      "weather_warning_active": {
+        "name": "Weather warning active"
+      }
+    }
+  }
+}
