@@ -13,7 +13,7 @@
 
 ## Features
 
-- **Official Malaysian Feeds First**: Queries **JKM InfoBencana** (`infobencanajkmv2.jkm.gov.my`) for live PPS relief centers and **METMalaysia** (`api.data.gov.my`) for weather warnings directly.
+- **Official Malaysian Feeds First**: Queries **JKM InfoBencana** for live PPS relief centers and **MET Malaysia** for weather warnings directly.
 - **ARUS Physics Flood Outlook**: Connects to `arus.mata.ngo` (or a self-hosted `arus-api` instance) for river-basin context, antecedent rainfall, and `cycle_iso`-cached 128×128 flood depth grids across 34 Malaysian river basins.
 - **9 Sensors & 2 Binary Sensors**:
   - `Flood risk` (`low`, `moderate`, `high`, `danger`), `Local flood depth`, `Basin peak depth`, `Antecedent rainfall`, `Basin flooded area`
