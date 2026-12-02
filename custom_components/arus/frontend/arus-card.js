@@ -1,5 +1,5 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
-const CARD_VERSION = "0.1.3";
+const CARD_VERSION = "0.1.4";
 const BASE = new URL(".", import.meta.url).href.replace(/\/$/, "");
 
 console.info(
