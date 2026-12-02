@@ -10,21 +10,20 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
-from .coordinator import ArusCoordinator, ArusData
+from .coordinator import ArusConfigEntry, ArusCoordinator, ArusData
+from .entity import ArusEntity
+
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
 class ArusBinarySensorDescription(BinarySensorEntityDescription):
     """Describe an ARUS binary sensor."""
 
-    is_on_fn: Callable[[ArusData], bool]
+    is_on_fn: Callable[[ArusData], bool | None]
 
 
 BINARY_SENSORS: tuple[ArusBinarySensorDescription, ...] = (
@@ -33,8 +32,9 @@ BINARY_SENSORS: tuple[ArusBinarySensorDescription, ...] = (
         translation_key="flood_alert",
         device_class=BinarySensorDeviceClass.PROBLEM,
         is_on_fn=lambda d: (
-            d.point_sample is not None
-            and d.point_sample.risk_level in ("moderate", "high", "danger")
+            None
+            if d.point_sample is None
+            else d.point_sample.risk_level in ("moderate", "high", "danger")
         ),
     ),
     ArusBinarySensorDescription(
@@ -48,35 +48,28 @@ BINARY_SENSORS: tuple[ArusBinarySensorDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ArusConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up ARUS binary sensors from a config entry."""
-    coordinator: ArusCoordinator = entry.runtime_data
+    coordinator = entry.runtime_data
     async_add_entities(ArusBinarySensor(coordinator, entry, desc) for desc in BINARY_SENSORS)
 
 
-class ArusBinarySensor(CoordinatorEntity[ArusCoordinator], BinarySensorEntity):
+class ArusBinarySensor(ArusEntity, BinarySensorEntity):
     """Representation of an ARUS binary sensor."""
 
     entity_description: ArusBinarySensorDescription
-    _attr_has_entity_name = True
 
     def __init__(
         self,
         coordinator: ArusCoordinator,
-        entry: ConfigEntry,
+        entry: ArusConfigEntry,
         description: ArusBinarySensorDescription,
     ) -> None:
-        super().__init__(coordinator)
+        """Initialize an ARUS binary sensor."""
+        super().__init__(coordinator, entry, description.key)
         self.entity_description = description
-        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer="ARUS · JKM · METMalaysia",
-            entry_type=DeviceEntryType.SERVICE,
-        )
 
     @property
     def is_on(self) -> bool | None:

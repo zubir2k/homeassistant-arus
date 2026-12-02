@@ -8,13 +8,13 @@
           "name": "Name",
           "location": "Location",
           "enable_arus": "Enable ARUS flood simulation outlook",
-          "base_url": "ARUS API base URL",
-          "scan_interval": "Update interval (minutes)"
+          "base_url": "ARUS API base URL"
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to the flood/weather service.",
+      "invalid_url": "Enter a valid http:// or https:// URL.",
       "unknown": "Unexpected error occurred."
     },
     "abort": {
@@ -27,10 +27,14 @@
         "title": "ARUS Flood Outlook Options",
         "data": {
           "enable_arus": "Enable ARUS flood simulation outlook",
-          "base_url": "ARUS API base URL",
-          "scan_interval": "Update interval (minutes)"
+          "base_url": "ARUS API base URL"
         }
       }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the ARUS service.",
+      "invalid_url": "Enter a valid http:// or https:// URL.",
+      "unknown": "Unexpected error occurred."
     }
   },
   "entity": {

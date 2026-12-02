@@ -1,5 +1,12 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
 const CARD_VERSION = "0.1.3";
+const BASE = new URL(".", import.meta.url).href.replace(/\/$/, "");
+
+console.info(
+  `%c ARUS-CARD %c v${CARD_VERSION} `,
+  "background:#0284c7;color:#fff;font-weight:700",
+  "background:#0f172a;color:#fff"
+);
 
 const ensureLeaflet = (() => {
   let promise = null;
@@ -8,7 +15,7 @@ const ensureLeaflet = (() => {
     if (!promise) {
       promise = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "/arus/leaflet.js?v=1.9.4";
+        script.src = `${BASE}/leaflet.js?v=1.9.4`;
         script.async = true;
         script.onload = () => resolve(window.L);
         script.onerror = () => reject(new Error("Failed to load bundled Leaflet"));
@@ -24,22 +31,46 @@ const escapeHtml = (str) =>
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
   ));
 
+const numCoord = (val) => {
+  if (val === null || val === undefined || val === "") return null;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : null;
+};
+
+const safeUrl = (raw) => {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(String(raw), window.location.origin);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+};
+
 const RISK_STYLES = {
   low: { label: "LOW RISK", bg: "rgba(16,185,129,0.22)", fg: "#d1fae5", border: "rgba(110,231,183,0.45)" },
   moderate: { label: "MODERATE", bg: "rgba(245,158,11,0.28)", fg: "#fef3c7", border: "rgba(252,211,77,0.55)" },
   high: { label: "HIGH RISK", bg: "rgba(249,115,22,0.32)", fg: "#ffedd5", border: "rgba(253,186,116,0.6)" },
   danger: { label: "DANGER", bg: "rgba(244,63,94,0.38)", fg: "#ffe4e6", border: "rgba(253,164,175,0.65)" },
+  unknown: { label: "NO DATA", bg: "rgba(148,163,184,0.25)", fg: "#f1f5f9", border: "rgba(203,213,225,0.45)" },
 };
 
-function openNativeNav(lat, lon, name) {
+function openNativeNav(rawLat, rawLon, name) {
+  const lat = numCoord(rawLat);
+  const lon = numCoord(rawLon);
+  if (lat === null || lon === null) return;
   const ua = navigator.userAgent || "";
-  const encoded = encodeURIComponent(name || "PPS");
+  const encoded = encodeURIComponent(String(name || "PPS"));
   if (/iPad|iPhone|iPod/.test(ua)) {
-    window.open(`maps://?daddr=${lat},${lon}&q=${encoded}`, "_blank");
+    window.open(`maps://?daddr=${lat},${lon}&q=${encoded}`, "_blank", "noopener,noreferrer");
   } else if (/Android/i.test(ua)) {
-    window.open(`geo:${lat},${lon}?q=${lat},${lon}(${encoded})`, "_blank");
+    window.open(`geo:${lat},${lon}?q=${lat},${lon}(${encoded})`, "_blank", "noopener,noreferrer");
   } else {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`, "_blank", "noopener");
+    const url = safeUrl(`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
   }
 }
 
@@ -129,9 +160,11 @@ class ArusCard extends HTMLElement {
     const add = (id, label, icon) => {
       if (!id || seen.has(id) || !this._hass.states[id]) return;
       const st = this._hass.states[id];
-      if (st.attributes?.latitude == null || st.attributes?.longitude == null) return;
+      const lat = numCoord(st.attributes?.latitude);
+      const lon = numCoord(st.attributes?.longitude);
+      if (lat === null || lon === null) return;
       seen.add(id);
-      list.push({ id, label, icon, lat: Number(st.attributes.latitude), lon: Number(st.attributes.longitude) });
+      list.push({ id, label, icon, lat, lon });
     };
 
     if (this._config.entity) {
@@ -160,8 +193,8 @@ class ArusCard extends HTMLElement {
       return { lat: active.lat, lon: active.lon, label: active.label };
     }
     return {
-      lat: this._hass?.config?.latitude ?? null,
-      lon: this._hass?.config?.longitude ?? null,
+      lat: numCoord(this._hass?.config?.latitude),
+      lon: numCoord(this._hass?.config?.longitude),
       label: "Configured",
     };
   }
@@ -182,7 +215,7 @@ class ArusCard extends HTMLElement {
       const res = await this._hass.callWS(msg);
       this._data = res;
       this._updateView();
-    } catch (err) {
+    } catch {
       const sub = this.shadowRoot?.getElementById("header-sub");
       if (sub) sub.textContent = "Waiting for ARUS coordinator…";
     }
@@ -191,7 +224,7 @@ class ArusCard extends HTMLElement {
   _renderShell() {
     if (!this.shadowRoot) return;
     this.shadowRoot.innerHTML = `
-      <link rel="stylesheet" href="/arus/leaflet.css?v=1.9.4">
+      <link rel="stylesheet" href="${escapeHtml(BASE)}/leaflet.css?v=1.9.4">
       <style>
         :host { display: block; }
         ha-card { overflow: hidden; border-radius: var(--ha-card-border-radius, 14px); }
@@ -239,6 +272,7 @@ class ArusCard extends HTMLElement {
           position: relative; height: 210px; border-radius: 12px; overflow: hidden;
           border: 1px solid var(--divider-color, rgba(127,127,127,0.25));
         }
+        .map-wrap.hidden { display: none; }
         .map-el { width: 100%; height: 100%; }
         .map-controls {
           position: absolute; top: 8px; right: 8px; z-index: 500;
@@ -289,7 +323,8 @@ class ArusCard extends HTMLElement {
           display: inline-flex; align-items: center; justify-content: center;
         }
         .act-btn.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
-        .footer { display: flex; justify-content: space-between; font-size: 11px; color: var(--secondary-text-color); }
+        .footer { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--secondary-text-color); }
+        .footer a { color: inherit; text-decoration: none; }
         @media (max-width: 420px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
       </style>
       <ha-card>
@@ -307,12 +342,12 @@ class ArusCard extends HTMLElement {
               <div class="sub" id="header-sub">Loading…</div>
             </div>
           </div>
-          <div class="risk-pill" id="risk-pill">LOW RISK</div>
+          <div class="risk-pill" id="risk-pill">NO DATA</div>
         </div>
         <div class="body">
           <div class="bar">
             <div class="pills" id="pills"></div>
-            <a class="studio-link" id="studio-link" href="https://arus.mata.ngo/" target="_blank" rel="noopener">3D Studio ↗</a>
+            <a class="studio-link" id="studio-link" href="https://arus.mata.ngo/" target="_blank" rel="noopener noreferrer">3D Studio ↗</a>
           </div>
           <div class="metrics">
             <div class="metric"><div class="m-lbl">Local Depth</div><div class="m-val" id="m-local">—</div></div>
@@ -320,7 +355,7 @@ class ArusCard extends HTMLElement {
             <div class="metric"><div class="m-lbl">Antecedent</div><div class="m-val" id="m-rain">—</div></div>
             <div class="metric"><div class="m-lbl">Open PPS</div><div class="m-val" id="m-pps">—</div></div>
           </div>
-          <div class="map-wrap" id="map-wrap" style="display:${this._config.show_map === false ? "none" : "block"}">
+          <div class="map-wrap ${this._config.show_map === false ? "hidden" : ""}" id="map-wrap">
             <div class="map-el" id="map-el"></div>
             <div class="map-controls">
               <button class="map-btn ${this._showDepth ? "on" : ""}" id="btn-depth">Depth</button>
@@ -337,8 +372,8 @@ class ArusCard extends HTMLElement {
           </div>
           <div class="pps-list" id="pps-list"></div>
           <div class="footer">
-            <span>ARUS · JKM InfoBencana · METMalaysia</span>
-            <span id="cycle-lbl">v${CARD_VERSION}</span>
+            <span>ARUS · JKM · METMalaysia · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></span>
+            <span id="cycle-lbl">v${escapeHtml(CARD_VERSION)}</span>
           </div>
         </div>
       </ha-card>
@@ -358,8 +393,10 @@ class ArusCard extends HTMLElement {
       this._focusPeakCell();
     });
     this.shadowRoot.getElementById("btn-center")?.addEventListener("click", () => {
-      if (this._map && this._data?.lat != null && this._data?.lon != null) {
-        this._map.setView([this._data.lat, this._data.lon], 11, { animate: true });
+      const lat = numCoord(this._data?.lat);
+      const lon = numCoord(this._data?.lon);
+      if (this._map && lat !== null && lon !== null) {
+        this._map.setView([lat, lon], 11, { animate: true });
       }
     });
 
@@ -392,11 +429,11 @@ class ArusCard extends HTMLElement {
 
     const sub = this.shadowRoot.getElementById("header-sub");
     if (sub) {
-      const basin = d.basin_id ? d.basin_id.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()) : "Malaysia";
+      const basin = d.basin_id ? String(d.basin_id).replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()) : "Malaysia";
       sub.textContent = `${basin} · ${coords.label}`;
     }
 
-    const risk = RISK_STYLES[d.risk_level] || RISK_STYLES.low;
+    const risk = (d.risk_level && RISK_STYLES[d.risk_level]) || RISK_STYLES.unknown;
     const pill = this.shadowRoot.getElementById("risk-pill");
     if (pill) {
       pill.textContent = risk.label;
@@ -406,18 +443,23 @@ class ArusCard extends HTMLElement {
     }
 
     const link = this.shadowRoot.getElementById("studio-link");
-    if (link && d.lat != null && d.lon != null) {
-      link.href = `https://arus.mata.ngo/?lat=${d.lat.toFixed(4)}&lon=${d.lon.toFixed(4)}&zoom=11`;
+    const lat = numCoord(d.lat);
+    const lon = numCoord(d.lon);
+    if (link && lat !== null && lon !== null) {
+      const studioHref = safeUrl(`https://arus.mata.ngo/?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=11`);
+      if (studioHref) link.href = studioHref;
     }
 
-    this.shadowRoot.getElementById("m-local").textContent = `${Number(d.local_depth_m || 0).toFixed(2)} m`;
-    this.shadowRoot.getElementById("m-peak").textContent = `${Number(d.basin_peak_m || 0).toFixed(2)} m`;
+    const localDepth = numCoord(d.local_depth_m);
+    const basinPeak = numCoord(d.basin_peak_m);
+    this.shadowRoot.getElementById("m-local").textContent = localDepth !== null ? `${localDepth.toFixed(2)} m` : "—";
+    this.shadowRoot.getElementById("m-peak").textContent = basinPeak !== null ? `${basinPeak.toFixed(2)} m` : "—";
     const peakBtn = this.shadowRoot.getElementById("btn-peak");
-    if (peakBtn) peakBtn.disabled = !(Number(d.basin_peak_m || 0) > 0);
-    this.shadowRoot.getElementById("m-rain").textContent = d.antecedent_rain_mm != null ? `${Math.round(d.antecedent_rain_mm)} mm` : "—";
-    this.shadowRoot.getElementById("m-pps").textContent = String(d.active_flood_pps_count ?? 0);
-    this.shadowRoot.getElementById("pps-victims").textContent = `${d.total_flood_victims ?? 0} victims nationwide`;
-    this.shadowRoot.getElementById("cycle-lbl").textContent = d.cycle_iso ? `Cycle ${d.cycle_iso.slice(11, 16)} UTC` : `v${CARD_VERSION}`;
+    if (peakBtn) peakBtn.disabled = !(basinPeak !== null && basinPeak > 0);
+    this.shadowRoot.getElementById("m-rain").textContent = d.antecedent_rain_mm != null ? `${Math.round(Number(d.antecedent_rain_mm))} mm` : "—";
+    this.shadowRoot.getElementById("m-pps").textContent = String(Number(d.active_flood_pps_count ?? 0));
+    this.shadowRoot.getElementById("pps-victims").textContent = `${Number(d.total_flood_victims ?? 0)} victims nationwide`;
+    this.shadowRoot.getElementById("cycle-lbl").textContent = d.cycle_iso ? `Cycle ${String(d.cycle_iso).slice(11, 16)} UTC` : `v${CARD_VERSION}`;
 
     const warnBox = this.shadowRoot.getElementById("warn-box");
     if (warnBox) {
@@ -427,7 +469,7 @@ class ArusCard extends HTMLElement {
           <div class="warn">
             <div class="warn-txt">
               <div class="warn-title">⚠️ ${escapeHtml(w.title_en || w.title_bm)}</div>
-              <div class="warn-sub">METMalaysia · ${d.warnings.length} active warning(s)</div>
+              <div class="warn-sub">METMalaysia · ${escapeHtml(d.warnings.length)} active warning(s)</div>
             </div>
           </div>
         `;
@@ -438,32 +480,38 @@ class ArusCard extends HTMLElement {
 
     const listEl = this.shadowRoot.getElementById("pps-list");
     if (listEl) {
-      const maxPps = Number(this._config.max_pps || 3);
+      const maxPps = Math.max(1, Number(this._config.max_pps || 3));
       const floodOnly = (d.shelters || []).filter((s) => s.disaster_type?.toLowerCase() === "banjir");
       const rows = (floodOnly.length ? floodOnly : (d.shelters || [])).slice(0, maxPps);
+      const jkmHref = safeUrl("https://infobencanajkmv2.jkm.gov.my/") || "#";
       if (!rows.length) {
         listEl.innerHTML = `<div class="pps-row"><div class="pps-meta">No active JKM PPS relief centers reported.</div></div>`;
       } else {
         listEl.innerHTML = rows
-          .map(
-            (s) => `
+          .map((s) => {
+            const sid = escapeHtml(String(s.id));
+            const dist = numCoord(s.distance_km);
+            const distPart = dist !== null ? `${escapeHtml(dist)} km · ` : "";
+            const victims = escapeHtml(Number(s.victims ?? 0));
+            const cap = escapeHtml(Number(s.capacity_pct ?? 0));
+            return `
           <div class="pps-row">
             <div class="pps-info">
               <div class="pps-name">${escapeHtml(s.name)}</div>
-              <div class="pps-meta">${s.distance_km != null ? `${s.distance_km} km · ` : ""}${escapeHtml(s.district || s.state)} · ${s.victims} victims (${s.capacity_pct}%)</div>
+              <div class="pps-meta">${distPart}${escapeHtml(s.district || s.state)} · ${victims} victims (${cap}%)</div>
             </div>
             <div class="pps-actions">
-              <a class="act-btn" href="https://infobencanajkmv2.jkm.gov.my/" target="_blank" rel="noopener" title="JKM InfoBencana">i</a>
-              <button class="act-btn" data-map-id="${s.id}">Map</button>
-              <button class="act-btn primary" data-nav-id="${s.id}">Navigate</button>
+              <a class="act-btn" href="${escapeHtml(jkmHref)}" target="_blank" rel="noopener noreferrer" title="JKM InfoBencana">i</a>
+              <button class="act-btn" data-map-id="${sid}">Map</button>
+              <button class="act-btn primary" data-nav-id="${sid}">Navigate</button>
             </div>
-          </div>`
-          )
+          </div>`;
+          })
           .join("");
 
         listEl.querySelectorAll("[data-map-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const id = Number(btn.getAttribute("data-map-id"));
+            const id = btn.getAttribute("data-map-id");
             const marker = this._ppsMarkers.get(id);
             if (marker && this._map) {
               this._map.setView(marker.getLatLng(), 13, { animate: true });
@@ -473,8 +521,8 @@ class ArusCard extends HTMLElement {
         });
         listEl.querySelectorAll("[data-nav-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const id = Number(btn.getAttribute("data-nav-id"));
-            const s = (d.shelters || []).find((x) => x.id === id);
+            const id = btn.getAttribute("data-nav-id");
+            const s = (d.shelters || []).find((x) => String(x.id) === id);
             if (s) openNativeNav(s.lat, s.lon, s.name);
           });
         });
@@ -490,8 +538,8 @@ class ArusCard extends HTMLElement {
     const mapEl = this.shadowRoot?.getElementById("map-el");
     if (!mapEl || !this._data) return;
     const L = await ensureLeaflet();
-    const lat = this._data.lat ?? 3.009;
-    const lon = this._data.lon ?? 101.787;
+    const lat = numCoord(this._data.lat) ?? 3.009;
+    const lon = numCoord(this._data.lon) ?? 101.787;
 
     if (!this._map) {
       this._map = L.map(mapEl, { scrollWheelZoom: false, attributionControl: false }).setView([lat, lon], 11);
@@ -533,7 +581,7 @@ class ArusCard extends HTMLElement {
     this._map.setView([peakLat, peakLon], 13, { animate: true });
     window.L.popup()
       .setLatLng([peakLat, peakLon])
-      .setContent(`<strong>Basin Peak Flood</strong><br/>${(maxCm / 100).toFixed(2)} m`)
+      .setContent(`<strong>Basin Peak Flood</strong><br/>${escapeHtml((maxCm / 100).toFixed(2))} m`)
       .openOn(this._map);
   }
 
@@ -543,7 +591,9 @@ class ArusCard extends HTMLElement {
     this._layerGroup.clearLayers();
     this._ppsMarkers.clear();
 
-    const { lat, lon, grid, shelters } = this._data;
+    const lat = numCoord(this._data.lat);
+    const lon = numCoord(this._data.lon);
+    const { grid, shelters } = this._data;
 
     // On-demand 128x128 flood depth canvas overlay
     if (this._showDepth && grid && grid.depth_cm?.length && grid.cols && grid.rows) {
@@ -571,7 +621,7 @@ class ArusCard extends HTMLElement {
     }
 
     // Active home/person marker + dashed 5km ring
-    if (lat != null && lon != null) {
+    if (lat !== null && lon !== null) {
       L.circle([lat, lon], {
         radius: 5000,
         color: "#0284c7",
@@ -591,18 +641,20 @@ class ArusCard extends HTMLElement {
     // JKM PPS pins
     if (this._showPps && shelters?.length) {
       for (const s of shelters) {
-        if (!s.lat || !s.lon) continue;
-        const m = L.circleMarker([s.lat, s.lon], {
+        const slat = numCoord(s.lat);
+        const slon = numCoord(s.lon);
+        if (slat === null || slon === null) continue;
+        const m = L.circleMarker([slat, slon], {
           radius: 6,
           color: "#ffffff",
           weight: 1.5,
           fillColor: "#0f766e",
           fillOpacity: 0.95,
         }).bindPopup(
-          `<strong>${escapeHtml(s.name)}</strong><br/>${escapeHtml(s.district || s.state)} · ${s.victims} victims (${s.capacity_pct}%)`
+          `<strong>${escapeHtml(s.name)}</strong><br/>${escapeHtml(s.district || s.state)} · ${escapeHtml(Number(s.victims ?? 0))} victims (${escapeHtml(Number(s.capacity_pct ?? 0))}%)`
         );
         m.addTo(this._layerGroup);
-        this._ppsMarkers.set(s.id, m);
+        this._ppsMarkers.set(String(s.id), m);
       }
     }
   }

@@ -12,15 +12,15 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfLength
+from homeassistant.const import UnitOfArea, UnitOfLength, UnitOfPrecipitationDepth
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTR_BASIN_ID, ATTR_CYCLE_ISO, ATTR_NEAREST_PPS, ATTR_WARNINGS, DOMAIN
-from .coordinator import ArusCoordinator, ArusData
+from .const import ATTR_BASIN_ID, ATTR_CYCLE_ISO, ATTR_NEAREST_PPS, ATTR_WARNINGS
+from .coordinator import ArusConfigEntry, ArusCoordinator, ArusData
+from .entity import ArusEntity
+
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -54,8 +54,7 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
         translation_key="flood_risk",
         device_class=SensorDeviceClass.ENUM,
         options=["low", "moderate", "high", "danger"],
-        icon="mdi:home-flood",
-        value_fn=lambda d: d.point_sample.risk_level if d.point_sample else "low",
+        value_fn=lambda d: d.point_sample.risk_level if d.point_sample is not None else None,
         attrs_fn=lambda d: {
             ATTR_BASIN_ID: d.context.basin_id if d.context else None,
             ATTR_CYCLE_ISO: d.context.cycle_iso if d.context else None,
@@ -67,8 +66,7 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfLength.METERS,
         device_class=SensorDeviceClass.DISTANCE,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:waves-arrow-up",
-        value_fn=lambda d: d.point_sample.depth_m if d.point_sample else 0.0,
+        value_fn=lambda d: d.point_sample.depth_m if d.point_sample is not None else None,
     ),
     ArusSensorDescription(
         key="basin_peak_depth",
@@ -76,30 +74,27 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfLength.METERS,
         device_class=SensorDeviceClass.DISTANCE,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:wave",
-        value_fn=lambda d: d.grid_summary.peak_depth_m if d.grid_summary else 0.0,
+        value_fn=lambda d: d.grid_summary.peak_depth_m if d.grid_summary is not None else None,
     ),
     ArusSensorDescription(
         key="antecedent_rain",
         translation_key="antecedent_rain",
-        native_unit_of_measurement="mm",
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        device_class=SensorDeviceClass.PRECIPITATION,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:weather-pouring",
-        value_fn=lambda d: d.context.antecedent_rain_mm if d.context else None,
+        value_fn=lambda d: d.context.antecedent_rain_mm if d.context is not None else None,
     ),
     ArusSensorDescription(
         key="flooded_area",
         translation_key="flooded_area",
-        native_unit_of_measurement="km²",
+        native_unit_of_measurement=UnitOfArea.SQUARE_KILOMETERS,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:texture-box",
-        value_fn=lambda d: d.grid_summary.flooded_area_km2 if d.grid_summary else 0.0,
+        value_fn=lambda d: d.grid_summary.flooded_area_km2 if d.grid_summary is not None else None,
     ),
     ArusSensorDescription(
         key="active_flood_pps",
         translation_key="active_flood_pps",
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:home-group",
         value_fn=lambda d: d.shelters.active_flood_pps_count,
         attrs_fn=_nearest_pps_attrs,
     ),
@@ -107,7 +102,6 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
         key="active_flood_victims",
         translation_key="active_flood_victims",
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:account-group",
         value_fn=lambda d: d.shelters.total_flood_victims,
     ),
     ArusSensorDescription(
@@ -116,7 +110,6 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
         device_class=SensorDeviceClass.DISTANCE,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:map-marker-distance",
         value_fn=lambda d: (
             d.shelters.shelters[0].distance_km if d.shelters.shelters else None
         ),
@@ -125,7 +118,6 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
         key="weather_warnings",
         translation_key="weather_warnings",
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:weather-lightning-rainy",
         value_fn=lambda d: len(d.warnings),
         attrs_fn=lambda d: {
             ATTR_WARNINGS: [
@@ -138,35 +130,28 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ArusConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up ARUS sensors from a config entry."""
-    coordinator: ArusCoordinator = entry.runtime_data
+    coordinator = entry.runtime_data
     async_add_entities(ArusSensor(coordinator, entry, desc) for desc in SENSORS)
 
 
-class ArusSensor(CoordinatorEntity[ArusCoordinator], SensorEntity):
+class ArusSensor(ArusEntity, SensorEntity):
     """Representation of an ARUS sensor."""
 
     entity_description: ArusSensorDescription
-    _attr_has_entity_name = True
 
     def __init__(
         self,
         coordinator: ArusCoordinator,
-        entry: ConfigEntry,
+        entry: ArusConfigEntry,
         description: ArusSensorDescription,
     ) -> None:
-        super().__init__(coordinator)
+        """Initialize an ARUS sensor."""
+        super().__init__(coordinator, entry, description.key)
         self.entity_description = description
-        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
-            manufacturer="ARUS · JKM · METMalaysia",
-            entry_type=DeviceEntryType.SERVICE,
-        )
 
     @property
     def native_value(self) -> Any:

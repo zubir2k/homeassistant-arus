@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
+from urllib.parse import urlparse
 
 from arus import ArusClient, ArusConnectionError, ArusError
 import voluptuous as vol
@@ -14,23 +16,27 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
     LocationSelector,
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     TextSelector,
 )
 
 from .const import (
     CONF_BASE_URL,
     CONF_ENABLE_ARUS,
-    CONF_SCAN_INTERVAL,
     DEFAULT_BASE_URL,
     DEFAULT_ENABLE_ARUS,
-    DEFAULT_SCAN_INTERVAL_MIN,
     DOMAIN,
-    MAX_SCAN_INTERVAL_MIN,
-    MIN_SCAN_INTERVAL_MIN,
 )
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _is_valid_base_url(url: str) -> bool:
+    """Return True if url uses http or https with a valid host."""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
 class ArusConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -50,33 +56,37 @@ class ArusConfigFlow(ConfigFlow, domain=DOMAIN):
             lon = float(loc.get(CONF_LONGITUDE, self.hass.config.longitude))
             enable_arus = bool(user_input.get(CONF_ENABLE_ARUS, DEFAULT_ENABLE_ARUS))
             base_url = str(user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL)).strip().rstrip("/")
-            scan_interval = int(user_input.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_MIN))
             name = str(user_input.get(CONF_NAME) or "ARUS Flood Outlook").strip()
 
-            session = async_get_clientsession(self.hass)
-            client = ArusClient(session=session, base_url=base_url)
-            try:
-                await client.get_shelters(lat=lat, lon=lon)
-                if enable_arus:
-                    await client.get_context(lat=lat, lon=lon)
-            except ArusConnectionError:
-                errors["base"] = "cannot_connect"
-            except ArusError:
-                errors["base"] = "unknown"
+            if not _is_valid_base_url(base_url):
+                errors[CONF_BASE_URL] = "invalid_url"
             else:
-                await self.async_set_unique_id(f"{lat:.3f}_{lon:.3f}")
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=name,
-                    data={
-                        CONF_NAME: name,
-                        CONF_LATITUDE: lat,
-                        CONF_LONGITUDE: lon,
-                        CONF_ENABLE_ARUS: enable_arus,
-                        CONF_BASE_URL: base_url,
-                        CONF_SCAN_INTERVAL: scan_interval,
-                    },
-                )
+                session = async_get_clientsession(self.hass)
+                client = ArusClient(session=session, base_url=base_url)
+                try:
+                    await client.get_shelters(lat=lat, lon=lon)
+                    if enable_arus:
+                        await client.get_context(lat=lat, lon=lon)
+                except ArusConnectionError:
+                    errors["base"] = "cannot_connect"
+                except ArusError:
+                    errors["base"] = "unknown"
+                except Exception:  # noqa: BLE001
+                    _LOGGER.exception("Unexpected error during ARUS setup")
+                    errors["base"] = "unknown"
+                else:
+                    await self.async_set_unique_id(f"{lat:.3f}_{lon:.3f}")
+                    self._abort_if_unique_id_configured()
+                    return self.async_create_entry(
+                        title=name,
+                        data={
+                            CONF_NAME: name,
+                            CONF_LATITUDE: lat,
+                            CONF_LONGITUDE: lon,
+                            CONF_ENABLE_ARUS: enable_arus,
+                            CONF_BASE_URL: base_url,
+                        },
+                    )
 
         schema = vol.Schema(
             {
@@ -90,17 +100,6 @@ class ArusConfigFlow(ConfigFlow, domain=DOMAIN):
                 ): LocationSelector(),
                 vol.Optional(CONF_ENABLE_ARUS, default=DEFAULT_ENABLE_ARUS): BooleanSelector(),
                 vol.Optional(CONF_BASE_URL, default=DEFAULT_BASE_URL): TextSelector(),
-                vol.Optional(
-                    CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL_MIN
-                ): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_SCAN_INTERVAL_MIN,
-                        max=MAX_SCAN_INTERVAL_MIN,
-                        step=5,
-                        mode=NumberSelectorMode.BOX,
-                        unit_of_measurement="min",
-                    )
-                ),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
@@ -119,10 +118,39 @@ class ArusOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage the integration options."""
-        if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-
+        errors: dict[str, str] = {}
         opts = {**self.config_entry.data, **self.config_entry.options}
+
+        if user_input is not None:
+            enable_arus = bool(user_input.get(CONF_ENABLE_ARUS, DEFAULT_ENABLE_ARUS))
+            base_url = str(user_input.get(CONF_BASE_URL, DEFAULT_BASE_URL)).strip().rstrip("/")
+            if not _is_valid_base_url(base_url):
+                errors[CONF_BASE_URL] = "invalid_url"
+            else:
+                if enable_arus:
+                    lat = float(opts.get(CONF_LATITUDE, self.hass.config.latitude))
+                    lon = float(opts.get(CONF_LONGITUDE, self.hass.config.longitude))
+                    session = async_get_clientsession(self.hass)
+                    client = ArusClient(session=session, base_url=base_url)
+                    try:
+                        await client.get_context(lat=lat, lon=lon)
+                    except ArusConnectionError:
+                        errors["base"] = "cannot_connect"
+                    except ArusError:
+                        errors["base"] = "unknown"
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.exception("Unexpected error validating ARUS options")
+                        errors["base"] = "unknown"
+
+                if not errors:
+                    return self.async_create_entry(
+                        title="",
+                        data={
+                            CONF_ENABLE_ARUS: enable_arus,
+                            CONF_BASE_URL: base_url,
+                        },
+                    )
+
         schema = vol.Schema(
             {
                 vol.Optional(
@@ -133,18 +161,6 @@ class ArusOptionsFlow(OptionsFlow):
                     CONF_BASE_URL,
                     default=opts.get(CONF_BASE_URL, DEFAULT_BASE_URL),
                 ): TextSelector(),
-                vol.Optional(
-                    CONF_SCAN_INTERVAL,
-                    default=opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL_MIN),
-                ): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_SCAN_INTERVAL_MIN,
-                        max=MAX_SCAN_INTERVAL_MIN,
-                        step=5,
-                        mode=NumberSelectorMode.BOX,
-                        unit_of_measurement="min",
-                    )
-                ),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

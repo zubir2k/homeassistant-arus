@@ -52,7 +52,10 @@ def _our_resources(resources: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _file_digest(path: Path) -> str:
+def _file_digest(path: Path) -> str | None:
+    """Return short SHA-256 digest of file if it exists, otherwise None."""
+    if not path.is_file():
+        return None
     return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
 
 
@@ -65,14 +68,14 @@ async def async_register_card(hass: HomeAssistant) -> None:
     hass.data[_REGISTERED_KEY] = True
 
     card_path = Path(__file__).parent / "frontend" / CARD_FILENAME
-    if not card_path.is_file():
+    digest = await hass.async_add_executor_job(_file_digest, card_path)
+    if digest is None:
         _LOGGER.warning("%s not found at %s", CARD_FILENAME, card_path)
         return
 
     await _async_register_static_path(hass, card_path.parent)
 
     integration = await async_get_integration(hass, DOMAIN)
-    digest = await hass.async_add_executor_job(_file_digest, card_path)
     version = f"{integration.version or '0'}-{digest}"
     url = f"{CARD_URL}?v={version}"
 

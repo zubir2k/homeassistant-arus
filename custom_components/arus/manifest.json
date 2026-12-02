@@ -7,6 +7,9 @@
     "person",
     "zone"
   ],
+  "categories": [
+    "weather_alerts.public_warnings"
+  ],
   "codeowners": [
     "@zubir2k"
   ],
@@ -18,7 +21,11 @@
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/zubir2k/homeassistant-arus/issues",
-  "quality_scale": "bronze",
+  "loggers": [
+    "arus",
+    "custom_components.arus"
+  ],
+  "quality_scale": "silver",
   "requirements": [
     "python-arus==0.1.0"
   ],

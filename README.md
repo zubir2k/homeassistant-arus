@@ -1,4 +1,4 @@
-![ARUS Flood Outlook](custom_components/arus/brand/logo.png)
+![ARUS Flood Outlook](custom_components/arus/brand/logo@2x.png)
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/zubir2k/homeassistant-arus?style=social)](https://github.com/zubir2k/homeassistant-arus/stargazers)
 [![hacs_badge](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://github.com/hacs/integration)
@@ -13,17 +13,18 @@
 
 ## Features
 
-- **Official Malaysian Feeds First**: Queries **JKM InfoBencana** for live PPS relief centers and **MET Malaysia** for weather warnings directly.
+- **Official Malaysian Feeds First**: Queries **JKM InfoBencana** for live PPS relief centers and **MET Malaysia** for weather warnings directly (polled every 30 minutes).
 - **ARUS Physics Flood Outlook**: Connects to `arus.mata.ngo` (or a self-hosted `arus-api` instance) for river-basin context, antecedent rainfall, and `cycle_iso`-cached 128×128 flood depth grids across 34 Malaysian river basins.
 - **9 Sensors & 2 Binary Sensors**:
   - `Flood risk` (`low`, `moderate`, `high`, `danger`), `Local flood depth`, `Basin peak depth`, `Antecedent rainfall`, `Basin flooded area`
   - `Active flood PPS`, `Active flood victims`, `Nearest PPS distance`, `Weather warnings`
   - `Flood alert` and `Weather warning active` binary sensors
 - **Bundled Lovelace Card (`arus-card`)**:
-  - Interactive Leaflet map (bundled locally, zero external CDN) with on-demand flood depth overlay and PPS markers.
-  - `Home` (`zone.home`) and logged-in `person.*` switcher pills.
+  - Interactive Leaflet map (bundled locally, zero external CDN) with on-demand flood depth overlay, peak flood focus, and PPS markers.
+  - `Home` (`zone.home`) and logged-in `person.*` switcher pills with dynamic shelter distance recalculation.
   - Nearest PPS rows with `i` (JKM InfoBencana), `Map`, and native `Navigate` buttons.
   - Full visual card editor (`arus-card-editor`).
+- **Diagnostics Support**: Download privacy-redacted diagnostics from **Settings > Devices & services**.
 
 > [!Important]
 > ARUS flood depth outputs are screening simulations using open terrain and NWP weather feeds. Always follow official JPS PublicInfoBanjir and METMalaysia alerts.
@@ -63,6 +64,26 @@ show_depth_layer: true
 show_warnings: true
 ```
 
+## Example Automation
+
+Send a mobile notification whenever local flood risk becomes elevated:
+
+```yaml
+alias: "ARUS Flood Risk Alert"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.arus_flood_outlook_flood_alert
+    to: "on"
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      title: "Flood Risk Alert"
+      message: >-
+        Flood risk is {{ states('sensor.arus_flood_outlook_flood_risk') }}
+        (est. depth {{ states('sensor.arus_flood_outlook_local_flood_depth') }} m).
+        Nearest PPS is {{ states('sensor.arus_flood_outlook_nearest_pps_distance') }} km away.
+```
+
 ## 🗑️ Removal
 
 1. Go to **Settings > Devices & services**, select **ARUS Flood Outlook**, and choose **Delete**.
@@ -74,6 +95,7 @@ show_warnings: true
 - [ARUS](https://github.com/farhan-syah/arus) by Farhan Syah for the open-source flood simulation platform.
 - **JKM InfoBencana** for live PPS relief center data.
 - **METMalaysia** & **data.gov.my** for official weather warnings (CC BY 4.0).
+- Powered by the [`python-arus`](https://pypi.org/project/python-arus/) async Python client library.
 
 ## 📢 Join us
 

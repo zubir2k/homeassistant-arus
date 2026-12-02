@@ -1,5 +1,6 @@
 {
   "name": "ARUS Flood Outlook",
+  "country": "MY",
   "render_readme": true,
   "homeassistant": "2024.11.0",
   "zip_release": true,

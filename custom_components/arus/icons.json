@@ -28,6 +28,14 @@
       "weather_warnings": {
         "default": "mdi:weather-lightning-rainy"
       }
+    },
+    "binary_sensor": {
+      "flood_alert": {
+        "default": "mdi:home-flood"
+      },
+      "weather_warning_active": {
+        "default": "mdi:weather-lightning-rainy"
+      }
     }
   }
 }

@@ -7,13 +7,13 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 
 from .card_registration import async_register_card, async_unregister_card
 from .const import DOMAIN, PLATFORMS
-from .coordinator import ArusCoordinator
+from .coordinator import ArusConfigEntry, ArusCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -24,8 +24,8 @@ _WS_REGISTERED_KEY = f"{DOMAIN}_ws_registered"
     {
         vol.Required("type"): f"{DOMAIN}/get_card_data",
         vol.Optional("entry_id"): str,
-        vol.Optional("lat"): vol.Coerce(float),
-        vol.Optional("lon"): vol.Coerce(float),
+        vol.Optional("lat"): cv.latitude,
+        vol.Optional("lon"): cv.longitude,
     }
 )
 @websocket_api.async_response
@@ -42,7 +42,7 @@ async def ws_get_card_data(
     for entry in entries:
         if entry_id and entry.entry_id != entry_id:
             continue
-        if getattr(entry, "runtime_data", None) is not None:
+        if entry.state is ConfigEntryState.LOADED and getattr(entry, "runtime_data", None) is not None:
             coordinator = entry.runtime_data
             break
 
@@ -62,7 +62,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: ArusConfigEntry) -> bool:
     """Set up ARUS Flood Outlook from a config entry."""
     if not hass.data.get(_WS_REGISTERED_KEY):
         websocket_api.async_register_command(hass, ws_get_card_data)
@@ -78,16 +78,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: ArusConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: ArusConfigEntry) -> None:
     """Remove Lovelace resource if this was the last config entry."""
     if not hass.config_entries.async_entries(DOMAIN):
         await async_unregister_card(hass)
 
 
-async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def _async_reload_entry(hass: HomeAssistant, entry: ArusConfigEntry) -> None:
+    """Reload config entry when options change."""
     await hass.config_entries.async_reload(entry.entry_id)
