@@ -50,6 +50,8 @@ Copy `custom_components/arus` into your Home Assistant `config/custom_components
 
 ## Dashboard Card
 
+![ARUS Flood Outlook Card](assets/card-preview.png)
+
 Add the **ARUS Flood Outlook** card from the dashboard card picker (or in YAML):
 
 ```yaml
