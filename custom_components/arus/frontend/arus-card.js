@@ -1,5 +1,5 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
-const CARD_VERSION = "0.1.0";
+const CARD_VERSION = "0.1.1";
 
 const ensureLeaflet = (() => {
   let promise = null;
