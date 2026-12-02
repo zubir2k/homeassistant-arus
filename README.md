@@ -1,4 +1,4 @@
-![ARUS Flood Outlook](custom_components/arus/brand/logo@2x.png)
+![ARUS Flood Outlook](custom_components/arus/brand/logo.png)
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/zubir2k/homeassistant-arus?style=social)](https://github.com/zubir2k/homeassistant-arus/stargazers)
 [![hacs_badge](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://github.com/hacs/integration)
@@ -69,10 +69,9 @@ show_warnings: true
 
 ## 🎖️ Credits & Attribution
 
-- [ARUS](https://github.com/farhan-syah/arus) (`arus.mata.ngo`) by Farhan Syah for the open-source flood simulation platform.
-- **JKM InfoBencana** (`infobencanajkmv2.jkm.gov.my`) for live PPS relief center data.
-- **METMalaysia** & **data.gov.my** (`api.data.gov.my`) for official weather warnings (CC BY 4.0).
-- Powered by [`python-arus`](https://pypi.org/project/python-arus/).
+- [ARUS](https://github.com/farhan-syah/arus) by Farhan Syah for the open-source flood simulation platform.
+- **JKM InfoBencana** for live PPS relief center data.
+- **METMalaysia** & **data.gov.my** for official weather warnings (CC BY 4.0).
 
 ## 📢 Join us
 
