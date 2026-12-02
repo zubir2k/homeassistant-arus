@@ -1,5 +1,5 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
-const CARD_VERSION = "0.1.1";
+const CARD_VERSION = "0.1.2";
 
 const ensureLeaflet = (() => {
   let promise = null;
@@ -7,15 +7,8 @@ const ensureLeaflet = (() => {
     if (window.L) return Promise.resolve(window.L);
     if (!promise) {
       promise = new Promise((resolve, reject) => {
-        if (!document.querySelector('link[data-arus-leaflet="1"]')) {
-          const link = document.createElement("link");
-          link.rel = "stylesheet";
-          link.href = "/arus/leaflet.css";
-          link.dataset.arusLeaflet = "1";
-          document.head.appendChild(link);
-        }
         const script = document.createElement("script");
-        script.src = "/arus/leaflet.js";
+        script.src = "/arus/leaflet.js?v=1.9.4";
         script.async = true;
         script.onload = () => resolve(window.L);
         script.onerror = () => reject(new Error("Failed to load bundled Leaflet"));
@@ -198,6 +191,7 @@ class ArusCard extends HTMLElement {
   _renderShell() {
     if (!this.shadowRoot) return;
     this.shadowRoot.innerHTML = `
+      <link rel="stylesheet" href="/arus/leaflet.css?v=1.9.4">
       <style>
         :host { display: block; }
         ha-card { overflow: hidden; border-radius: var(--ha-card-border-radius, 14px); }
