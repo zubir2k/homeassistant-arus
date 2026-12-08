@@ -142,6 +142,7 @@ class ArusSensor(ArusEntity, SensorEntity):
     """Representation of an ARUS sensor."""
 
     entity_description: ArusSensorDescription
+    _unrecorded_attributes = frozenset({ATTR_NEAREST_PPS, ATTR_WARNINGS})
 
     def __init__(
         self,

@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sediakan ARUS Flood Outlook",
+        "description": "Memantau tinjauan banjir Malaysia (ARUS), pusat pemindahan sementara (PPS) JKM InfoBencana aktif, dan amaran cuaca METMalaysia.",
+        "data": {
+          "name": "Nama",
+          "location": "Lokasi",
+          "enable_arus": "Aktifkan tinjauan simulasi banjir ARUS",
+          "base_url": "URL asas API ARUS"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Gagal menyambung ke perkhidmatan banjir/cuaca.",
+      "invalid_url": "Masukkan URL http:// atau https:// yang sah.",
+      "unknown": "Ralat tidak dijangka berlaku."
+    },
+    "abort": {
+      "already_configured": "Lokasi ini telah pun dikonfigurasi."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pilihan ARUS Flood Outlook",
+        "data": {
+          "enable_arus": "Aktifkan tinjauan simulasi banjir ARUS",
+          "base_url": "URL asas API ARUS"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Gagal menyambung ke perkhidmatan ARUS.",
+      "invalid_url": "Masukkan URL http:// atau https:// yang sah.",
+      "unknown": "Ralat tidak dijangka berlaku."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "flood_risk": {
+        "name": "Risiko banjir",
+        "state": {
+          "low": "Rendah",
+          "moderate": "Sederhana",
+          "high": "Tinggi",
+          "danger": "Bahaya"
+        }
+      },
+      "local_flood_depth": {
+        "name": "Kedalaman banjir setempat"
+      },
+      "basin_peak_depth": {
+        "name": "Kedalaman puncak lembangan"
+      },
+      "antecedent_rain": {
+        "name": "Hujan terdahulu"
+      },
+      "flooded_area": {
+        "name": "Kawasan lembangan banjir"
+      },
+      "active_flood_pps": {
+        "name": "PPS banjir aktif"
+      },
+      "active_flood_victims": {
+        "name": "Mangsa banjir aktif"
+      },
+      "nearest_pps_distance": {
+        "name": "Jarak PPS terdekat"
+      },
+      "weather_warnings": {
+        "name": "Amaran cuaca"
+      }
+    },
+    "binary_sensor": {
+      "flood_alert": {
+        "name": "Amaran banjir"
+      },
+      "weather_warning_active": {
+        "name": "Amaran cuaca aktif"
+      }
+    }
+  }
+}

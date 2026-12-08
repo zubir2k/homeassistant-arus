@@ -44,7 +44,7 @@ async def test_register_card_storage_mode_creates_and_updates(monkeypatch) -> No
     monkeypatch.setattr(
         card_registration,
         "async_get_integration",
-        AsyncMock(return_value=SimpleNamespace(version="0.1.4")),
+        AsyncMock(return_value=SimpleNamespace(version="0.1.5")),
     )
 
     await card_registration.async_register_card(hass)
@@ -55,7 +55,7 @@ async def test_register_card_storage_mode_creates_and_updates(monkeypatch) -> No
     resources.async_create_item.assert_awaited_once()
     created = resources.async_create_item.await_args.args[0]
     assert created["res_type"] == "module"
-    assert created["url"].startswith("/arus/arus-card.js?v=0.1.4-")
+    assert created["url"].startswith("/arus/arus-card.js?v=0.1.5-")
 
     # Unregister cleans up matching Lovelace storage resource
     resources.async_items.return_value = [{"id": "res-1", "url": created["url"], "type": "module"}]
@@ -81,7 +81,7 @@ async def test_register_card_yaml_mode_fallback_and_dedup(monkeypatch) -> None:
     monkeypatch.setattr(
         card_registration,
         "async_get_integration",
-        AsyncMock(return_value=SimpleNamespace(version="0.1.4")),
+        AsyncMock(return_value=SimpleNamespace(version="0.1.5")),
     )
     added: list[str] = []
     monkeypatch.setattr(
@@ -91,4 +91,4 @@ async def test_register_card_yaml_mode_fallback_and_dedup(monkeypatch) -> None:
 
     await card_registration.async_register_card(hass)
     assert len(added) == 1
-    assert added[0].startswith("/arus/arus-card.js?v=0.1.4-")
+    assert added[0].startswith("/arus/arus-card.js?v=0.1.5-")
