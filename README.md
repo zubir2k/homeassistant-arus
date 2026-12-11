@@ -1,6 +1,7 @@
 ![ARUS Flood Outlook](custom_components/arus/brand/logo@2x.png)
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/zubir2k/homeassistant-arus?style=social)](https://github.com/zubir2k/homeassistant-arus/stargazers)
+[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![hacs_badge](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://github.com/hacs/integration)
 ![GitHub all releases](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=Download%20Count&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.arus.total)
 [![Buy](https://img.shields.io/badge/Belanja-Coffee-yellow.svg)](https://zubirco.de/buymecoffee)
@@ -31,11 +32,11 @@
 
 ## Installation
 
-### HACS (Recommended)
+### HACS / Marketplace (Recommended)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zubir2k&repository=homeassistant-arus&category=integration)
 
-1. Click the badge above or add `https://github.com/zubir2k/homeassistant-arus` as a custom repository in HACS (**Integration**).
+1. Open **HACS** (or **Settings > Marketplace** on Home Assistant 2026.11+) and search for **ARUS Flood Outlook** (or click the badge above; if it doesn't appear yet, add `https://github.com/zubir2k/homeassistant-arus` as a custom repository of type **Integration** as a fallback).
 2. Download **ARUS Flood Outlook** and restart Home Assistant.
 
 ### Manual
