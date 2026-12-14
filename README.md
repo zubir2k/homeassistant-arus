@@ -1,4 +1,4 @@
-![ARUS Flood Outlook](custom_components/arus/brand/logo@2x.png)
+![ARUS Flood Outlook](custom_components/arus/brand/logo.png)
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/zubir2k/homeassistant-arus?style=social)](https://github.com/zubir2k/homeassistant-arus/stargazers)
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
