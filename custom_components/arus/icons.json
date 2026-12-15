@@ -27,6 +27,20 @@
       },
       "weather_warnings": {
         "default": "mdi:weather-lightning-rainy"
+      },
+      "nearest_river_level": {
+        "default": "mdi:waves"
+      },
+      "flash_flood_warnings": {
+        "default": "mdi:flash-alert"
+      }
+    },
+    "binary_sensor": {
+      "river_alert": {
+        "default": "mdi:water-alert"
+      },
+      "flash_flood_warning_active": {
+        "default": "mdi:weather-pouring"
       }
     },
     "binary_sensor": {

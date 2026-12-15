@@ -125,6 +125,59 @@ SENSORS: tuple[ArusSensorDescription, ...] = (
             ]
         },
     ),
+    ArusSensorDescription(
+        key="nearest_river_level",
+        translation_key="nearest_river_level",
+        native_unit_of_measurement=UnitOfLength.METERS,
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: (
+            d.water_levels.stations[0].level_m
+            if d.water_levels and d.water_levels.stations
+            else None
+        ),
+        attrs_fn=lambda d: (
+            {
+                "station_name": d.water_levels.stations[0].name,
+                "river": d.water_levels.stations[0].river,
+                "status": d.water_levels.stations[0].status,
+                "trend": d.water_levels.stations[0].trend,
+                "delta_1h_m": d.water_levels.stations[0].delta_1h_m,
+                "distance_km": d.water_levels.stations[0].distance_km,
+                "normal_m": d.water_levels.stations[0].normal_m,
+                "alert_m": d.water_levels.stations[0].alert_m,
+                "warning_m": d.water_levels.stations[0].warning_m,
+                "danger_m": d.water_levels.stations[0].danger_m,
+            }
+            if d.water_levels and d.water_levels.stations
+            else {}
+        ),
+    ),
+    ArusSensorDescription(
+        key="flash_flood_warnings",
+        translation_key="flash_flood_warnings",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.alerts.now_warnings if d.alerts else 0,
+        attrs_fn=lambda d: (
+            {
+                "now_watches": d.alerts.now_watches,
+                "peak_3h_warnings": d.alerts.peak_3h_warnings,
+                "nearest_alert": (
+                    {
+                        "label": d.alerts.alerts[0].label,
+                        "tier": d.alerts.alerts[0].tier,
+                        "trigger_label": d.alerts.alerts[0].trigger_label,
+                        "peak_mm_hr": d.alerts.alerts[0].peak_mm_hr,
+                        "distance_km": d.alerts.alerts[0].distance_km,
+                    }
+                    if d.alerts.alerts
+                    else None
+                ),
+            }
+            if d.alerts
+            else {}
+        ),
+    ),
 )
 
 

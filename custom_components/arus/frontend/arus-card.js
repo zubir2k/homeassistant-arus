@@ -1,5 +1,5 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
-const CARD_VERSION = "0.1.5";
+const CARD_VERSION = "0.2.0";
 const BASE = new URL(".", import.meta.url).href.replace(/\/$/, "");
 
 console.info(
@@ -90,6 +90,8 @@ class ArusCard extends HTMLElement {
     this._activeEntity = null;
     this._showDepth = true;
     this._showPps = true;
+    this._showGauges = true;
+    this._showAlerts = true;
     this._map = null;
     this._layerGroup = null;
     this._depthOverlay = null;
@@ -360,6 +362,8 @@ class ArusCard extends HTMLElement {
             <div class="map-controls">
               <button class="map-btn ${this._showDepth ? "on" : ""}" id="btn-depth">Depth</button>
               <button class="map-btn ${this._showPps ? "on" : ""}" id="btn-pps">PPS</button>
+              <button class="map-btn ${this._showGauges ? "on" : ""}" id="btn-gauges">Gauges</button>
+              <button class="map-btn ${this._showAlerts ? "on" : ""}" id="btn-alerts">Alerts</button>
               <button class="map-btn" id="btn-peak" title="Zoom to basin peak flood cell">Peak</button>
               <button class="map-btn" id="btn-center" title="Center on active location">⌖</button>
             </div>
@@ -387,6 +391,16 @@ class ArusCard extends HTMLElement {
     this.shadowRoot.getElementById("btn-pps")?.addEventListener("click", () => {
       this._showPps = !this._showPps;
       this.shadowRoot.getElementById("btn-pps")?.classList.toggle("on", this._showPps);
+      this._renderMapLayers();
+    });
+    this.shadowRoot.getElementById("btn-gauges")?.addEventListener("click", () => {
+      this._showGauges = !this._showGauges;
+      this.shadowRoot.getElementById("btn-gauges")?.classList.toggle("on", this._showGauges);
+      this._renderMapLayers();
+    });
+    this.shadowRoot.getElementById("btn-alerts")?.addEventListener("click", () => {
+      this._showAlerts = !this._showAlerts;
+      this.shadowRoot.getElementById("btn-alerts")?.classList.toggle("on", this._showAlerts);
       this._renderMapLayers();
     });
     this.shadowRoot.getElementById("btn-peak")?.addEventListener("click", () => {
@@ -463,19 +477,46 @@ class ArusCard extends HTMLElement {
 
     const warnBox = this.shadowRoot.getElementById("warn-box");
     if (warnBox) {
+      const blocks = [];
+      const ffSum = d.flash_alerts_summary || {};
+      const ffAlerts = d.flash_alerts || [];
+      if (this._config.show_warnings !== false && (ffSum.now_warnings > 0 || ffAlerts.length > 0)) {
+        const topAlert = ffAlerts[0];
+        const distStr = topAlert?.distance_km != null ? ` · ~${escapeHtml(topAlert.distance_km)} km` : "";
+        const rainStr = topAlert?.peak_mm_hr ? ` · ${escapeHtml(topAlert.peak_mm_hr)} mm/hr` : "";
+        blocks.push(`
+          <div class="warn" style="background:rgba(244,63,94,0.12);border-color:rgba(244,63,94,0.35);">
+            <div class="warn-txt">
+              <div class="warn-title">⚡ ${escapeHtml(ffSum.now_warnings || ffAlerts.length)} Flash Flood Warning(s)${topAlert ? ` · ${escapeHtml(topAlert.trigger_label)}` : ""}</div>
+              <div class="warn-sub">${topAlert ? `Nearest: ${escapeHtml(topAlert.label)}${distStr}${rainStr}` : "ARUS Radar Nowcast"}</div>
+            </div>
+          </div>
+        `);
+      }
+      if (d.gauges?.length) {
+        const g = d.gauges[0];
+        const deltaStr = g.delta_1h_m != null ? ` (${g.delta_1h_m >= 0 ? "+" : ""}${escapeHtml(Number(g.delta_1h_m).toFixed(2))}m/1h)` : "";
+        blocks.push(`
+          <div class="warn" style="background:rgba(14,165,233,0.10);border-color:rgba(14,165,233,0.28);">
+            <div class="warn-txt">
+              <div class="warn-title">🌊 ${escapeHtml(g.name)} · ${escapeHtml(Number(g.level_m).toFixed(2))} m (${escapeHtml(g.status)})</div>
+              <div class="warn-sub">${g.distance_km != null ? `${escapeHtml(g.distance_km)} km · ` : ""}${escapeHtml(g.trend)}${deltaStr}</div>
+            </div>
+          </div>
+        `);
+      }
       if (this._config.show_warnings !== false && d.warnings?.length) {
         const w = d.warnings[0];
-        warnBox.innerHTML = `
+        blocks.push(`
           <div class="warn">
             <div class="warn-txt">
               <div class="warn-title">⚠️ ${escapeHtml(w.title_en || w.title_bm)}</div>
               <div class="warn-sub">METMalaysia · ${escapeHtml(d.warnings.length)} active warning(s)</div>
             </div>
           </div>
-        `;
-      } else {
-        warnBox.innerHTML = "";
+        `);
       }
+      warnBox.innerHTML = blocks.join('<div style="height:6px"></div>');
     }
 
     const listEl = this.shadowRoot.getElementById("pps-list");
@@ -593,7 +634,7 @@ class ArusCard extends HTMLElement {
 
     const lat = numCoord(this._data.lat);
     const lon = numCoord(this._data.lon);
-    const { grid, shelters } = this._data;
+    const { grid, shelters, gauges, flash_alerts: flashAlerts } = this._data;
 
     // On-demand 128x128 flood depth canvas overlay
     if (this._showDepth && grid && grid.depth_cm?.length && grid.cols && grid.rows) {
@@ -636,6 +677,63 @@ class ArusCard extends HTMLElement {
         fillColor: "#0284c7",
         fillOpacity: 1,
       }).addTo(this._layerGroup);
+    }
+
+    // JPS River Gauges
+    if (this._showGauges && gauges?.length) {
+      const gaugeColors = {
+        normal: "#10b981",
+        alert: "#f59e0b",
+        warning: "#f97316",
+        danger: "#ef4444",
+      };
+      for (const g of gauges) {
+        const gLat = numCoord(g.lat);
+        const gLon = numCoord(g.lon);
+        if (gLat === null || gLon === null) continue;
+        const stKey = String(g.status || "normal").toLowerCase();
+        const fill = gaugeColors[stKey] || "#10b981";
+        L.circleMarker([gLat, gLon], {
+          radius: 5,
+          color: "#ffffff",
+          weight: 1.5,
+          fillColor: fill,
+          fillOpacity: 0.95,
+        })
+          .bindPopup(
+            `<strong>${escapeHtml(g.name)}</strong><br/>${escapeHtml(Number(g.level_m).toFixed(2))} m · ${escapeHtml(g.status)} (${escapeHtml(g.trend)})`
+          )
+          .addTo(this._layerGroup);
+      }
+    }
+
+    // Flash Flood / Cloudburst Alerts
+    if (this._showAlerts && flashAlerts?.length) {
+      for (const a of flashAlerts) {
+        const aLat = numCoord(a.lat);
+        const aLon = numCoord(a.lon);
+        if (aLat === null || aLon === null) continue;
+        const col = a.tier === "warning" ? "#dc2626" : "#f59e0b";
+        L.circle([aLat, aLon], {
+          radius: (Number(a.radius_km) || 5) * 1000,
+          color: col,
+          weight: 1.5,
+          dashArray: "4 4",
+          fillColor: col,
+          fillOpacity: 0.14,
+        }).addTo(this._layerGroup);
+        L.circleMarker([aLat, aLon], {
+          radius: 6,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: col,
+          fillOpacity: 1,
+        })
+          .bindPopup(
+            `<strong>⚡ ${escapeHtml(a.trigger_label)}</strong><br/>${escapeHtml(a.label)}<br/>Peak: ${escapeHtml(a.peak_mm_hr)} mm/hr · 24h: ${escapeHtml(a.peak_24h_mm)} mm`
+          )
+          .addTo(this._layerGroup);
+      }
     }
 
     // JKM PPS pins

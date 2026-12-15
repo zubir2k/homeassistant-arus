@@ -43,6 +43,22 @@ BINARY_SENSORS: tuple[ArusBinarySensorDescription, ...] = (
         device_class=BinarySensorDeviceClass.SAFETY,
         is_on_fn=lambda d: len(d.warnings) > 0,
     ),
+    ArusBinarySensorDescription(
+        key="river_alert",
+        translation_key="river_alert",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda d: (
+            d.water_levels.stations[0].status.lower() in ("alert", "warning", "danger")
+            if d.water_levels and d.water_levels.stations
+            else None
+        ),
+    ),
+    ArusBinarySensorDescription(
+        key="flash_flood_warning_active",
+        translation_key="flash_flood_warning_active",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda d: (d.alerts.now_warnings > 0) if d.alerts else None,
+    ),
 )
 
 

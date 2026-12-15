@@ -49,6 +49,8 @@ class ArusData:
     grid_summary: BasinGridSummary | None
     point_sample: PointFloodSample | None
     grid: BasinGrid | None
+    water_levels: WaterLevelSummary | None = None
+    alerts: AlertsSummary | None = None
 
 
 class ArusCoordinator(DataUpdateCoordinator[ArusData]):
@@ -91,6 +93,8 @@ class ArusCoordinator(DataUpdateCoordinator[ArusData]):
         grid: BasinGrid | None = None
         grid_summary: BasinGridSummary | None = None
         point_sample: PointFloodSample | None = None
+        water_levels: WaterLevelSummary | None = None
+        alerts: AlertsSummary | None = None
 
         if self.enable_arus:
             try:
@@ -106,6 +110,22 @@ class ArusCoordinator(DataUpdateCoordinator[ArusData]):
                 # Degrade gracefully if ARUS is temporarily unreachable; official feeds still work
                 _LOGGER.warning("ARUS outlook unavailable (official feeds still active): %s", err)
 
+            try:
+                water_levels = await self.client.get_water_levels(
+                    lat=self.latitude,
+                    lon=self.longitude,
+                )
+            except ArusError as err:
+                _LOGGER.debug("ARUS water levels unavailable: %s", err)
+
+            try:
+                alerts = await self.client.get_alerts(
+                    lat=self.latitude,
+                    lon=self.longitude,
+                )
+            except ArusError as err:
+                _LOGGER.debug("ARUS flash flood alerts unavailable: %s", err)
+
         return ArusData(
             latitude=self.latitude,
             longitude=self.longitude,
@@ -115,6 +135,8 @@ class ArusCoordinator(DataUpdateCoordinator[ArusData]):
             grid_summary=grid_summary,
             point_sample=point_sample,
             grid=grid,
+            water_levels=water_levels,
+            alerts=alerts,
         )
 
     def get_card_payload(self, lat: float | None = None, lon: float | None = None) -> dict[str, Any]:
@@ -168,6 +190,75 @@ class ArusCoordinator(DataUpdateCoordinator[ArusData]):
                 "depth_cm": [int(round(d * 100)) for d in data.grid.max_depth_m],
             }
 
+        gauges = (
+            [
+                {
+                    "id": g.station_id,
+                    "name": g.name,
+                    "river": g.river,
+                    "lat": g.latitude,
+                    "lon": g.longitude,
+                    "level_m": g.level_m,
+                    "normal_m": g.normal_m,
+                    "alert_m": g.alert_m,
+                    "warning_m": g.warning_m,
+                    "danger_m": g.danger_m,
+                    "status": g.status,
+                    "trend": g.trend,
+                    "delta_1h_m": g.delta_1h_m,
+                    "distance_km": (
+                        round(haversine_km(ref_lat, ref_lon, g.latitude, g.longitude), 2)
+                        if g.latitude and g.longitude
+                        else g.distance_km
+                    ),
+                }
+                for g in sorted(
+                    data.water_levels.stations,
+                    key=lambda st: (
+                        haversine_km(ref_lat, ref_lon, st.latitude, st.longitude)
+                        if st.latitude and st.longitude
+                        else float("inf")
+                    ),
+                )[:25]
+            ]
+            if data.water_levels
+            else []
+        )
+
+        flash_alerts = (
+            [
+                {
+                    "id": a.event_id,
+                    "label": a.label,
+                    "lat": a.latitude,
+                    "lon": a.longitude,
+                    "tier": a.tier,
+                    "trigger_label": a.trigger_label,
+                    "peak_mm_hr": a.peak_mm_hr,
+                    "peak_3h_mm": a.peak_3h_mm,
+                    "peak_6h_mm": a.peak_6h_mm,
+                    "peak_12h_mm": a.peak_12h_mm,
+                    "peak_24h_mm": a.peak_24h_mm,
+                    "radius_km": a.radius_km,
+                    "distance_km": (
+                        round(haversine_km(ref_lat, ref_lon, a.latitude, a.longitude), 2)
+                        if a.latitude and a.longitude
+                        else a.distance_km
+                    ),
+                }
+                for a in sorted(
+                    data.alerts.alerts,
+                    key=lambda al: (
+                        haversine_km(ref_lat, ref_lon, al.latitude, al.longitude)
+                        if al.latitude and al.longitude
+                        else float("inf")
+                    ),
+                )[:20]
+            ]
+            if data.alerts
+            else []
+        )
+
         return {
             "ready": True,
             "lat": ref_lat,
@@ -182,6 +273,17 @@ class ArusCoordinator(DataUpdateCoordinator[ArusData]):
             "active_flood_pps_count": data.shelters.active_flood_pps_count,
             "total_flood_victims": data.shelters.total_flood_victims,
             "shelters": nearest_pps,
+            "gauges": gauges,
+            "flash_alerts_summary": (
+                {
+                    "now_warnings": data.alerts.now_warnings,
+                    "now_watches": data.alerts.now_watches,
+                    "peak_3h_warnings": data.alerts.peak_3h_warnings,
+                }
+                if data.alerts
+                else {"now_warnings": 0, "now_watches": 0, "peak_3h_warnings": 0}
+            ),
+            "flash_alerts": flash_alerts,
             "warnings": [
                 {
                     "title_en": w.title_en,

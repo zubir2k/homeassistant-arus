@@ -71,6 +71,12 @@
       },
       "weather_warnings": {
         "name": "Weather warnings"
+      },
+      "nearest_river_level": {
+        "name": "Nearest river level"
+      },
+      "flash_flood_warnings": {
+        "name": "Flash flood warnings"
       }
     },
     "binary_sensor": {
@@ -79,6 +85,12 @@
       },
       "weather_warning_active": {
         "name": "Weather warning active"
+      },
+      "river_alert": {
+        "name": "River alert"
+      },
+      "flash_flood_warning_active": {
+        "name": "Flash flood warning active"
       }
     }
   }
