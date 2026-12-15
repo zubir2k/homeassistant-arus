@@ -1,5 +1,5 @@
 /* ARUS Flood Outlook Lovelace Card & Visual Editor */
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.2.1";
 const BASE = new URL(".", import.meta.url).href.replace(/\/$/, "");
 
 console.info(
@@ -460,7 +460,7 @@ class ArusCard extends HTMLElement {
     const lat = numCoord(d.lat);
     const lon = numCoord(d.lon);
     if (link && lat !== null && lon !== null) {
-      const studioHref = safeUrl(`https://arus.mata.ngo/?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=11`);
+      const studioHref = safeUrl(`https://arus.mata.ngo/?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&zoom=11`);
       if (studioHref) link.href = studioHref;
     }
 
