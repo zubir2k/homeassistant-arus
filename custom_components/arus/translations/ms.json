@@ -71,6 +71,12 @@
       },
       "weather_warnings": {
         "name": "Amaran cuaca"
+      },
+      "nearest_river_level": {
+        "name": "Paras sungai terdekat"
+      },
+      "flash_flood_warnings": {
+        "name": "Amaran banjir kilat"
       }
     },
     "binary_sensor": {
@@ -79,6 +85,12 @@
       },
       "weather_warning_active": {
         "name": "Amaran cuaca aktif"
+      },
+      "river_alert": {
+        "name": "Amaran sungai"
+      },
+      "flash_flood_warning_active": {
+        "name": "Amaran banjir kilat aktif"
       }
     }
   }

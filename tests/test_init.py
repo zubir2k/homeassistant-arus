@@ -45,6 +45,8 @@ async def test_setup_unload_and_diagnostics_redaction(
         client.get_weather_warnings = AsyncMock(return_value=sample_warnings)
         client.get_context = AsyncMock(return_value=sample_context)
         client.get_basin_grid = AsyncMock(return_value=sample_grid)
+        client.get_water_levels = AsyncMock(return_value=None)
+        client.get_alerts = AsyncMock(return_value=None)
 
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -98,6 +100,8 @@ async def test_graceful_degradation_when_arus_fails(
         client.get_shelters = AsyncMock(return_value=sample_shelters)
         client.get_weather_warnings = AsyncMock(return_value=sample_warnings)
         client.get_context = AsyncMock(side_effect=ArusError("ARUS maintenance"))
+        client.get_water_levels = AsyncMock(side_effect=ArusError("ARUS maintenance"))
+        client.get_alerts = AsyncMock(side_effect=ArusError("ARUS maintenance"))
 
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -161,6 +165,8 @@ async def test_official_feed_outage_triggers_setup_retry_and_unavailable(
         client.get_weather_warnings = AsyncMock(return_value=sample_warnings)
         client.get_context = AsyncMock(return_value=sample_context)
         client.get_basin_grid = AsyncMock(return_value=sample_grid)
+        client.get_water_levels = AsyncMock(return_value=None)
+        client.get_alerts = AsyncMock(return_value=None)
 
         assert await hass.config_entries.async_setup(entry_ok.entry_id)
         await hass.async_block_till_done()
@@ -211,6 +217,8 @@ async def test_ws_get_card_data_handler_and_validation(
         client.get_weather_warnings = AsyncMock(return_value=sample_warnings)
         client.get_context = AsyncMock(return_value=sample_context)
         client.get_basin_grid = AsyncMock(return_value=sample_grid)
+        client.get_water_levels = AsyncMock(return_value=None)
+        client.get_alerts = AsyncMock(return_value=None)
 
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

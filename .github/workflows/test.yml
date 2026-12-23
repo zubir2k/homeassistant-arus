@@ -18,4 +18,4 @@ jobs:
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
       - name: Run pytest
-        run: uv run --python ${{ matrix.python-version }} --with pytest --with pytest-homeassistant-custom-component --with home-assistant-frontend --with aiohttp --with python-arus==0.1.0 pytest
+        run: uv run --python ${{ matrix.python-version }} --with pytest --with pytest-homeassistant-custom-component --with home-assistant-frontend --with aiohttp --with python-arus==0.2.1 pytest

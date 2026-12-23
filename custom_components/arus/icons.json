@@ -36,19 +36,17 @@
       }
     },
     "binary_sensor": {
-      "river_alert": {
-        "default": "mdi:water-alert"
-      },
-      "flash_flood_warning_active": {
-        "default": "mdi:weather-pouring"
-      }
-    },
-    "binary_sensor": {
       "flood_alert": {
         "default": "mdi:home-flood"
       },
       "weather_warning_active": {
         "default": "mdi:weather-lightning-rainy"
+      },
+      "river_alert": {
+        "default": "mdi:water-alert"
+      },
+      "flash_flood_warning_active": {
+        "default": "mdi:weather-pouring"
       }
     }
   }

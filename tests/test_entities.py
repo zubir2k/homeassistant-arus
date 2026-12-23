@@ -40,6 +40,8 @@ async def test_sensors_and_binary_sensors(
         client.get_weather_warnings = AsyncMock(return_value=sample_warnings)
         client.get_context = AsyncMock(return_value=sample_context)
         client.get_basin_grid = AsyncMock(return_value=sample_grid)
+        client.get_water_levels = AsyncMock(return_value=None)
+        client.get_alerts = AsyncMock(return_value=None)
 
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

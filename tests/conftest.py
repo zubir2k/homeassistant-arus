@@ -12,6 +12,14 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
+try:
+    import habluetooth.util as _hbt_util
+
+    if not hasattr(_hbt_util, "recover_adapter"):
+        _hbt_util.recover_adapter = lambda *_args, **_kwargs: None
+except Exception:  # noqa: BLE001
+    pass
+
 from unittest.mock import AsyncMock, patch
 
 from arus import (

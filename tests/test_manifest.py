@@ -45,10 +45,32 @@ def test_brand_assets_strictness() -> None:
 
 
 def test_strings_and_en_translations_in_sync() -> None:
-    """strings.json and translations/en.json must stay identical."""
+    """strings.json, en.json, and ms.json must stay in sync."""
     strings = json.loads((COMP / "strings.json").read_text(encoding="utf-8"))
     en = json.loads((COMP / "translations" / "en.json").read_text(encoding="utf-8"))
+    ms = json.loads((COMP / "translations" / "ms.json").read_text(encoding="utf-8"))
     assert strings == en
+
+    def _shape(obj: dict) -> dict:
+        return {k: _shape(v) if isinstance(v, dict) else None for k, v in obj.items()}
+
+    assert _shape(en) == _shape(ms)
+
+
+def test_icons_json_has_no_duplicate_keys() -> None:
+    """icons.json must not contain duplicate JSON keys."""
+
+    def _no_dupes(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        out: dict[str, object] = {}
+        for k, v in pairs:
+            assert k not in out, f"Duplicate key in icons.json: {k}"
+            out[k] = v
+        return out
+
+    json.loads(
+        (COMP / "icons.json").read_text(encoding="utf-8"),
+        object_pairs_hook=_no_dupes,
+    )
 
 
 def test_platform_parallel_updates() -> None:
