@@ -1,11 +1,11 @@
 ![ARUS Flood Outlook](custom_components/arus/brand/logo.png)
 
-[![GitHub Repo stars](https://img.shields.io/github/stars/zubir2k/homeassistant-arus?style=social)](https://github.com/zubir2k/homeassistant-arus/stargazers)
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
-[![hacs_badge](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://github.com/hacs/integration)
-![GitHub all releases](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=Download%20Count&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.arus.total)
-[![Buy](https://img.shields.io/badge/Belanja-Coffee-yellow.svg)](https://zubirco.de/buymecoffee)
-[![GitHub Release](https://img.shields.io/github/release/zubir2k/homeassistant-arus.svg)](https://github.com/zubir2k/homeassistant-arus/releases/)
+[![GitHub Repo stars](https://raw.githubusercontent.com/zubir2k/homeassistant-arus/badges/stars.svg)](https://github.com/zubir2k/homeassistant-arus/stargazers)
+[![hacs_badge](https://raw.githubusercontent.com/zubir2k/homeassistant-arus/badges/hacs-default.svg)](https://github.com/hacs/default)
+[![hacs_badge](https://raw.githubusercontent.com/zubir2k/homeassistant-arus/badges/hacs-integration.svg)](https://github.com/hacs/integration)
+[![Download Count](https://raw.githubusercontent.com/zubir2k/homeassistant-arus/badges/installs.svg)](https://analytics.home-assistant.io/)
+[![Buy](https://raw.githubusercontent.com/zubir2k/homeassistant-arus/badges/belanja-coffee.svg)](https://zubirco.de/buymecoffee)
+[![GitHub Release](https://raw.githubusercontent.com/zubir2k/homeassistant-arus/badges/release.svg)](https://github.com/zubir2k/homeassistant-arus/releases/)
 
 > [!Note]
 > Requires Home Assistant 2024.11 or newer. On Home Assistant 2026.11+ it installs from **Settings > Marketplace**.
