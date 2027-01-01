@@ -100,7 +100,13 @@ actions:
 
 ## 📢 Join us
 
-Join the Malaysian Home Assistant community on [Home Assistant Malaysia](https://www.facebook.com/groups/homeassistantmalaysia).
+<a href="https://home-assistant.my">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://home-assistant.my/badge/ha-malaysia-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://home-assistant.my/badge/ha-malaysia.png">
+    <img alt="Home Assistant Malaysia" src="https://home-assistant.my/badge/ha-malaysia.png" width="240">
+  </picture>
+</a>
 
 ## 📄 License
 
